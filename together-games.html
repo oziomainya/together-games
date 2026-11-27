@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games for Two</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#1a1633;--panel:#251f47;--board:#0f6b6b;--board-dark:#0b4f50;--rose:#ff6f91;--amber:#ffc75f;--green:#4ade80;--text:#f4efff;--muted:#a9a1cc;--line:#3a3266}
+*{box-sizing:border-box;margin:0}
+body{background:var(--night);color:var(--text);font-family:'Nunito',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:16px;gap:14px;min-height:100vh}
+h1{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-weight:800;font-size:1.7rem;letter-spacing:-.02em}
+.hidden{display:none!important}
+#lobby{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:14px;margin-top:5vh}
+#lobby p{color:var(--muted);line-height:1.5}
+label{font-weight:700;font-size:.9rem}
+input[type=text]{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--night);color:var(--text);font:inherit;font-size:1rem}
+input:focus-visible,button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;background:var(--rose);color:#2a0f1a}
+button.alt{background:transparent;color:var(--text);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px}.row>*{flex:1}
+#codeBox{font-family:'Bricolage Grotesque',sans-serif;font-size:2.2rem;font-weight:800;letter-spacing:.2em;text-align:center;background:var(--night);border-radius:12px;padding:12px;color:var(--amber)}
+#lobbyMsg{min-height:1.3em;color:var(--amber);font-size:.92rem}
+#game{width:100%;max-width:980px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+#left{display:flex;flex-direction:column;gap:12px;align-items:center}
+#bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center;color:var(--muted);font-size:.95rem}
+#bar span{display:flex;align-items:center;gap:6px}
+#status{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.05rem;min-height:2rem;text-align:center}
+.dot{width:18px;height:18px;border-radius:50%;display:inline-block}
+.p1{background:var(--rose)}.p2{background:var(--amber)}
+#menu{display:grid;gap:12px;width:100%;max-width:520px}
+.gbtn{background:var(--panel);color:var(--text);border:1px solid var(--line);text-align:left;padding:16px;border-radius:14px}
+.gbtn:hover{border-color:var(--amber)}
+.gbtn b{display:block;font-family:'Bricolage Grotesque',sans-serif;font-size:1.2rem;margin-bottom:4px}
+.gbtn small{color:var(--muted);font-weight:600}
+#boardWrap{width:100%;max-width:520px;background:var(--board);border-radius:20px;padding:12px;box-shadow:0 8px 0 var(--board-dark)}
+#board{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.col{display:flex;flex-direction:column;gap:8px;cursor:pointer;border-radius:12px;padding:0;background:transparent;border:0}
+.col.off{cursor:not-allowed}
+.cell{aspect-ratio:1;border-radius:50%;background:var(--night)}
+.cell.p1,.cell.p2{animation:drop .35s ease-in}
+.cell.p1{background:var(--rose)}.cell.p2{background:var(--amber)}
+.cell.win{box-shadow:0 0 0 4px #fff,0 0 18px 4px #fff8}
+@keyframes drop{from{transform:translateY(-300%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.cell.p1,.cell.p2{animation:none}}
+#tttBoard{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:360px}
+.tcell{aspect-ratio:1;background:var(--panel);border:2px solid var(--line);border-radius:14px;font-family:'Bricolage Grotesque',sans-serif;font-size:3.4rem;font-weight:800;padding:0}
+.tcell.x{color:var(--rose)}.tcell.o{color:var(--amber)}
+.tcell.win{border-color:#fff;background:#3a3266}
+.tcell:disabled{cursor:not-allowed;opacity:1}
+#trivia{width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px}
+#tTop{display:flex;justify-content:space-between;color:var(--muted);font-weight:700}
+#timer{height:10px;border-radius:6px;background:var(--panel);overflow:hidden}
+#timerFill{height:100%;width:100%;background:var(--green);transition:width 1s linear,background .3s}
+#tQ{font-family:'Bricolage Grotesque',sans-serif;font-size:1.35rem;font-weight:700;line-height:1.3}
+#tOpts{display:grid;gap:10px}
+.opt{background:var(--panel);color:var(--text);border:2px solid var(--line);text-align:left;font-weight:600}
+.opt.mine{border-color:var(--rose)}
+.opt.right{border-color:var(--green);background:#14532d}
+.opt.wrong{border-color:#f87171;background:#5b1d1d}
+.opt:disabled{cursor:default}
+#tInfo{color:var(--muted);min-height:1.3em;text-align:center}
+#tEnd{text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+#tEnd h2{font-family:'Bricolage Grotesque',sans-serif;font-size:1.8rem}
+#chat{background:var(--panel);border:1px solid var(--line);border-radius:18px;display:flex;flex-direction:column;height:min(560px,70vh);overflow:hidden}
+#chatHead{padding:12px 16px;border-bottom:1px solid var(--line);font-weight:700}
+#log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:8px 12px;border-radius:14px;line-height:1.35;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--rose);color:#2a0f1a;border-bottom-right-radius:4px}
+.msg.them{align-self:flex-start;background:var(--night);border-bottom-left-radius:4px}
+.msg.sys{align-self:center;color:var(--muted);font-size:.85rem}
+#chatForm{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
+@media (max-width:820px){#game{grid-template-columns:1fr}#chat{height:340px}}
+</style>
+</head>
+<body>
+<h1>Games for Two</h1>
+
+<section id="lobby">
+  <p>Play from two different places. One of you creates a room and shares the code. The other types it in.</p>
+  <div><label for="myName">Your name</label>
+  <input type="text" id="myName" maxlength="20" placeholder="e.g. Khan" autocomplete="off"></div>
+  <button id="createBtn">Create a room</button>
+  <div id="hostBox" class="hidden"><p>Send this code to your partner, then wait here:</p><div id="codeBox">-----</div></div>
+  <div class="row"><input type="text" id="joinCode" maxlength="5" placeholder="Room code" autocomplete="off" aria-label="Room code"><button class="alt" id="joinBtn">Join room</button></div>
+  <div id="lobbyMsg" role="status"></div>
+</section>
+
+<main id="game" class="hidden">
+  <div id="left">
+    <div id="bar"></div>
+    <div id="status" role="status"></div>
+
+    <div id="menu">
+      <button class="gbtn" data-g="c4"><b>Connect Four</b><small>Line up four discs before your partner does.</small></button>
+      <button class="gbtn" data-g="ttt"><b>Tic-Tac-Toe</b><small>Quick rounds of X and O.</small></button>
+      <button class="gbtn" data-g="trivia"><b>Nigeria Trivia</b><small>10 questions, 30 seconds each. Most points wins.</small></button>
+    </div>
+
+    <div id="boardWrap" class="hidden"><div id="board"></div></div>
+    <div id="tttBoard" class="hidden"></div>
+
+    <div id="trivia" class="hidden">
+      <div id="tQuiz">
+        <div id="tTop"><span id="tNum"></span><span id="tScore"></span></div>
+        <div id="timer"><div id="timerFill"></div></div>
+        <div id="tQ" style="margin-top:12px"></div>
+        <div id="tOpts" style="margin-top:12px"></div>
+        <div id="tInfo"></div>
+      </div>
+      <div id="tEnd" class="hidden"></div>
+    </div>
+
+    <div class="row hidden" id="gameBtns">
+      <button id="againBtn" class="hidden">Play again</button>
+      <button id="menuBtn" class="alt">Change game</button>
+    </div>
+  </div>
+
+  <aside id="chat">
+    <div id="chatHead">Chat</div>
+    <div id="log" aria-live="polite"></div>
+    <form id="chatForm"><input type="text" id="chatInput" maxlength="300" placeholder="Type a message" autocomplete="off" aria-label="Message"><button type="submit">Send</button></form>
+  </aside>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function(){
+const $ = id => document.getElementById(id);
+const PREFIX = 'gamesfortwo-';
+let peer=null, conn=null, isHost=false, me=0, myName='', theirName='Partner';
+let game=null, lastStarter={c4:2,ttt:2};
+
+/* ---------- Nigerian trivia bank: [question, [options], correctIndex] ---------- */
+const QS = [
+["What is the capital of Nigeria?",["Lagos","Abuja","Kano","Port Harcourt"],1],
+["In which year did Nigeria gain independence?",["1957","1960","1963","1966"],1],
+["Nigeria's capital moved from Lagos to Abuja in which year?",["1976","1985","1991","1999"],2],
+["Where do the rivers Niger and Benue meet?",["Onitsha","Jebba","Lokoja","Makurdi"],2],
+["What is the highest mountain in Nigeria?",["Chappal Waddi","Zuma Rock","Olumo Rock","Mambilla Peak"],0],
+["Who was Nigeria's first President?",["Obafemi Awolowo","Nnamdi Azikiwe","Tafawa Balewa","Yakubu Gowon"],1],
+["Who was Nigeria's first Prime Minister?",["Ahmadu Bello","Nnamdi Azikiwe","Abubakar Tafawa Balewa","Aguiyi-Ironsi"],2],
+["What are the colours of the Nigerian flag?",["Green and white","Green and yellow","White and red","Green, white and green stripes with a star"],0],
+["How many states does Nigeria have?",["30","32","36","37"],2],
+["Which is the most populous city in Nigeria?",["Kano","Ibadan","Abuja","Lagos"],3],
+["Who wrote the novel 'Things Fall Apart'?",["Wole Soyinka","Chinua Achebe","Chimamanda Adichie","Ben Okri"],1],
+["Who was the first African to win the Nobel Prize in Literature?",["Chinua Achebe","Nadine Gordimer","Wole Soyinka","Naguib Mahfouz"],2],
+["Which food is made from cassava and eaten with soup?",["Amala","Eba","Tuwo","Pounded yam"],1],
+["Kainji Dam is built on which river?",["Benue","Niger","Kaduna","Cross River"],1],
+["Zuma Rock is found near which city?",["Abuja","Jos","Kaduna","Ilorin"],0],
+["What is the nickname of Nigeria's national football team?",["Black Stars","Indomitable Lions","Super Eagles","Elephants"],2],
+["In which year did Nigeria win Olympic gold in football?",["1992","1996","2000","2008"],1],
+["What is the currency of Nigeria?",["Cedi","Naira","Rand","Shilling"],1],
+["Lake Chad borders which northeastern Nigerian state?",["Borno","Taraba","Bauchi","Gombe"],0],
+["Fela Kuti pioneered which music genre?",["Highlife","Juju","Afrobeat","Fuji"],2],
+["Which city is nicknamed the 'Centre of Excellence'?",["Abuja","Lagos","Enugu","Calabar"],1],
+["Which state is known as the 'Coal City State'?",["Enugu","Kogi","Plateau","Ebonyi"],0],
+["Which is Nigeria's first university, founded in 1948?",["University of Lagos","University of Nigeria, Nsukka","University of Ibadan","Ahmadu Bello University"],2],
+["Which ancient Nigerian city is famous for its bronze sculptures?",["Benin City","Kano","Sokoto","Calabar"],0],
+["The Nok culture is known for ancient what?",["Terracotta sculptures","Gold jewellery","Stone pyramids","Cave paintings"],0],
+["Which animals support the shield on Nigeria's coat of arms?",["Lions","Horses","Elephants","Leopards"],1],
+["The Nigerian Civil War ended in which year?",["1967","1968","1970","1975"],2],
+["Olumo Rock is a famous landmark in which state?",["Oyo","Ogun","Osun","Ondo"],1],
+["Which Nigerian artist won a Grammy in 2021 for the album 'Twice as Tall'?",["Wizkid","Davido","Burna Boy","Tems"],2],
+["Yankari Game Reserve is located in which state?",["Bauchi","Adamawa","Kebbi","Niger"],0],
+["The Argungu Fishing Festival is held in which state?",["Sokoto","Kebbi","Zamfara","Katsina"],1],
+["Which dish is made from steamed ground beans?",["Akara","Moi moi","Ewa agoyin","Gbegiri"],1],
+["Which is Nigeria's largest national park?",["Gashaka-Gumti","Kainji Lake","Cross River","Old Oyo"],0]
+];
+
+/* ---------- Connection ---------- */
+function say(t){$('lobbyMsg').textContent=t}
+function makeCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=c[Math.floor(Math.random()*c.length)];return s}
+function getName(){myName=$('myName').value.trim()||'Me'}
+const HELP=' This usually means the page is running inside a preview (like the Claude app) that blocks connections. Open the hosted link in Chrome or Safari instead.';
+function noPeer(){if(typeof Peer==='undefined'){say('Could not load the connection library.'+HELP);return true}return false}
+function createRoom(){if(noPeer())return;getName();isHost=true;me=1;$('createBtn').disabled=true;say('Creating room...');tryHost(0);
+  setTimeout(()=>{if(!$('hostBox').classList.contains('hidden'))return;say('Still cannot create a room.'+HELP);$('createBtn').disabled=false},10000)}
+function tryHost(n){
+  const code=makeCode();peer=new Peer(PREFIX+code);
+  peer.on('open',()=>{$('hostBox').classList.remove('hidden');$('codeBox').textContent=code;say('Waiting for your partner to join...')});
+  peer.on('connection',c=>{if(conn){c.close();return}conn=c;wire()});
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&n<4){peer.destroy();tryHost(n+1);return}say('Connection problem: '+e.type+'. Refresh and try again.');$('createBtn').disabled=false});
+}
+function joinRoom(){
+  if(noPeer())return;getName();const code=$('joinCode').value.trim().toUpperCase();
+  if(code.length!==5){say('Enter the 5-character room code.');return}
+  isHost=false;me=2;$('joinBtn').disabled=true;say('Connecting...');
+  peer=new Peer();
+  setTimeout(()=>{if(!conn){say('Could not connect to the server.'+HELP);$('joinBtn').disabled=false}},10000);
+  peer.on('open',()=>{conn=peer.connect(PREFIX+code,{reliable:true});conn.on('open',wire);
+    setTimeout(()=>{if(conn&&!conn.open){say('Could not reach that room. Check the code and try again.');$('joinBtn').disabled=false}},12000)});
+  peer.on('error',e=>{say(e.type==='peer-unavailable'?'No room with that code. Check it and try again.':'Connection problem: '+e.type);$('joinBtn').disabled=false});
+}
+function wire(){
+  const go=()=>{conn.send({t:'hello',name:myName});$('lobby').classList.add('hidden');$('game').classList.remove('hidden');goMenu();addMsg('sys','Connected. Pick a game!')};
+  if(conn.open)go();else conn.on('open',go);
+  conn.on('data',onData);
+  conn.on('close',()=>{stopTimers();addMsg('sys',theirName+' disconnected. Refresh both pages to start a new room.');setStatus('Connection lost')});
+}
+function send(o){if(conn&&conn.open)conn.send(o)}
+function onData(d){
+  if(!d||typeof d!=='object')return;
+  switch(d.t){
+    case 'hello':theirName=String(d.name||'Partner').slice(0,20);renderBar();break;
+    case 'chat':addMsg('them',String(d.text||'').slice(0,300));break;
+    case 'pick':if(isHost)hostStart(d.g);break;
+    case 'start':applyStart(d);break;
+    case 'menu':goMenu();break;
+    case 'move':if(d.g==='c4'&&game==='c4')c4Play(+d.col,other(),false);else if(d.g==='ttt'&&game==='ttt')tPlay(+d.i,other());break;
+    case 'ans':if(isHost&&game==='trivia'&&d.n===ti&&tphase==='ask'){ans[other()]=+d.c;if(ans[1]!==null&&ans[2]!==null)hostReveal()}break;
+    case 'q':if(game==='trivia')askLocal(d.n);break;
+    case 'reveal':if(game==='trivia'&&d.n===ti)doReveal(d.a[0],d.a[1]);break;
+    case 'end':if(game==='trivia')doEnd();break;
+  }
+}
+const other=()=>me===1?2:1;
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+function setStatus(t,who){$('status').innerHTML=(who?'<i class="dot p'+who+'"></i>':'')+esc(t)}
+function renderBar(){
+  $('bar').innerHTML='<span><i class="dot p1"></i>'+esc(me===1?myName+' (you)':theirName)+'</span><span><i class="dot p2"></i>'+esc(me===2?myName+' (you)':theirName)+'</span>';
+}
+function nameOf(p){return p===me?'You':theirName}
+
+/* ---------- Menu & starting games ---------- */
+function show(ids){['menu','boardWrap','tttBoard','trivia','gameBtns'].forEach(i=>$(i).classList.toggle('hidden',!ids.includes(i)))}
+function stopTimers(){clearInterval(tTick);clearTimeout(tNext)}
+function goMenu(){stopTimers();game=null;renderBar();show(['menu']);setStatus('Choose a game')}
+function requestStart(g){if(isHost)hostStart(g);else send({t:'pick',g})}
+function hostStart(g){
+  const o={t:'start',g};
+  if(g==='trivia'){o.qs=QS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,10)}
+  else{lastStarter[g]=lastStarter[g]===1?2:1;o.starter=lastStarter[g]}
+  send(o);applyStart(o);
+  if(g==='trivia'){send({t:'q',n:0});askLocal(0)}
+}
+function applyStart(o){
+  stopTimers();game=o.g;renderBar();addMsg('sys','Started: '+({c4:'Connect Four',ttt:'Tic-Tac-Toe',trivia:'Nigeria Trivia'})[o.g]);
+  if(o.g==='c4')c4Reset(o.starter);
+  else if(o.g==='ttt')tReset(o.starter);
+  else triviaSetup(o.qs);
+}
+document.querySelectorAll('.gbtn').forEach(b=>b.addEventListener('click',()=>requestStart(b.dataset.g)));
+$('againBtn').addEventListener('click',()=>requestStart(game));
+$('menuBtn').addEventListener('click',()=>{send({t:'menu'});goMenu()});
+
+/* ---------- Connect Four ---------- */
+const ROWS=6,COLS=7;let cb,cTurn,cOver,cWin;
+function c4Reset(s){
+  cb=Array.from({length:ROWS},()=>Array(COLS).fill(0));cTurn=s;cOver=false;cWin=[];
+  show(['boardWrap','gameBtns']);$('againBtn').classList.add('hidden');
+  const el=$('board');el.innerHTML='';
+  for(let c=0;c<COLS;c++){
+    const col=document.createElement('button');col.className='col';col.type='button';col.setAttribute('aria-label','Drop in column '+(c+1));
+    for(let r=0;r<ROWS;r++){const x=document.createElement('div');x.className='cell';col.appendChild(x)}
+    col.addEventListener('click',()=>{if(cOver||cTurn!==me)return;if(c4Play(c,me,true))send({t:'move',g:'c4',col:c})});
+    el.appendChild(col);
+  }
+  c4Render();
+}
+function c4Render(){
+  const cols=$('board').children;
+  for(let c=0;c<COLS;c++)for(let r=0;r<ROWS;r++){
+    const v=cb[r][c],cell=cols[c].children[r];
+    if(cell.dataset.v!==String(v)){cell.className='cell'+(v?' p'+v:'');cell.dataset.v=v}
+    cell.classList.toggle('win',cWin.some(w=>w[0]===r&&w[1]===c));
+  }
+  [...cols].forEach(c=>c.classList.toggle('off',cOver||cTurn!==me));
+  if(cOver){
+    if(cWin.length)setStatus(cb[cWin[0][0]][cWin[0][1]]===me?'You win!':theirName+' wins');else setStatus("It's a draw");
+    $('againBtn').classList.remove('hidden');
+  }else setStatus(cTurn===me?'Your turn':theirName+"'s turn",cTurn);
+}
+function c4Play(c,p,mine){
+  if(cOver||cTurn!==p||c<0||c>=COLS)return false;
+  let r=ROWS-1;while(r>=0&&cb[r][c])r--;if(r<0)return false;
+  cb[r][c]=p;
+  const w=c4Win(r,c,p);
+  if(w){cOver=true;cWin=w}else if(cb.every(x=>x.every(v=>v)))cOver=true;else cTurn=p===1?2:1;
+  c4Render();return true;
+}
+function c4Win(r,c,p){
+  for(const [dr,dc] of [[0,1],[1,0],[1,1],[1,-1]]){
+    const cells=[[r,c]];
+    for(const s of [1,-1]){let rr=r+dr*s,cc=c+dc*s;
+      while(rr>=0&&rr<ROWS&&cc>=0&&cc<COLS&&cb[rr][cc]===p){cells.push([rr,cc]);rr+=dr*s;cc+=dc*s}}
+    if(cells.length>=4)return cells;
+  }
+  return null;
+}
+
+/* ---------- Tic-Tac-Toe ---------- */
+let tb,tTurn,tOver,tWin;
+const LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function tReset(s){
+  tb=Array(9).fill(0);tTurn=s;tOver=false;tWin=[];
+  show(['tttBoard','gameBtns']);$('againBtn').classList.add('hidden');
+  const el=$('tttBoard');el.innerHTML='';
+  for(let i=0;i<9;i++){const b=document.createElement('button');b.type='button';b.className='tcell';b.setAttribute('aria-label','Square '+(i+1));
+    b.addEventListener('click',()=>{if(tOver||tTurn!==me||tb[i])return;tPlay(i,me);send({t:'move',g:'ttt',i})});el.appendChild(b)}
+  tRender();
+}
+function tRender(){
+  [...$('tttBoard').children].forEach((b,i)=>{
+    const v=tb[i];b.textContent=v===1?'X':v===2?'O':'';
+    b.className='tcell'+(v===1?' x':v===2?' o':'')+(tWin.includes(i)?' win':'');
+    b.disabled=tOver||tTurn!==me||!!v;
+  });
+  if(tOver){
+    if(tWin.length)setStatus(tb[tWin[0]]===me?'You win!':theirName+' wins');else setStatus("It's a draw");
+    $('againBtn').classList.remove('hidden');
+  }else setStatus(tTurn===me?'Your turn':theirName+"'s turn",tTurn);
+}
+function tPlay(i,p){
+  if(tOver||tTurn!==p||tb[i])return;
+  tb[i]=p;
+  const l=LINES.find(L=>L.every(k=>tb[k]===p));
+  if(l){tOver=true;tWin=l}else if(tb.every(v=>v))tOver=true;else tTurn=p===1?2:1;
+  tRender();
+}
+
+/* ---------- Nigeria Trivia (30s per question) ---------- */
+const TOTAL_Q=10,SECS=30,REVEAL_MS=5000;
+let tq=[],ti=0,ans=[null,null,null],scores=[0,0,0],tphase='',tLeft=SECS,tTick=null,tNext=null;
+function triviaSetup(qs){
+  tq=qs;ti=0;scores=[0,0,0];tphase='wait';
+  show(['trivia']);$('tQuiz').classList.remove('hidden');$('tEnd').classList.add('hidden');
+  $('tQ').textContent='Get ready...';$('tOpts').innerHTML='';$('tInfo').textContent='';setStatus('Nigeria Trivia');
+}
+function askLocal(n){
+  clearInterval(tTick);clearTimeout(tNext);
+  ti=n;ans=[null,null,null];tphase='ask';tLeft=SECS;
+  $('tQuiz').classList.remove('hidden');$('tEnd').classList.add('hidden');show(['trivia','gameBtns']);$('againBtn').classList.add('hidden');
+  setStatus('Answer before time runs out');
+  renderQ();
+  const f=$('timerFill');f.style.transition='none';f.style.width='100%';f.style.background='var(--green)';
+  void f.offsetWidth;f.style.transition='width 1s linear,background .3s';
+  tTick=setInterval(()=>{
+    tLeft--;paintTimer();
+    if(tLeft<=0){clearInterval(tTick);if(isHost&&tphase==='ask')hostReveal();else renderQ()}
+  },1000);
+  paintTimer();
+}
+function paintTimer(){
+  const f=$('timerFill');f.style.width=Math.max(0,tLeft/SECS*100)+'%';
+  f.style.background=tLeft>15?'var(--green)':tLeft>7?'var(--amber)':'#f87171';
+  $('tNum').textContent='Question '+(ti+1)+' of '+TOTAL_Q+'  ·  '+Math.max(0,tLeft)+'s';
+}
+function renderQ(){
+  const q=QS[tq[ti]];
+  $('tScore').textContent='You '+scores[me]+'  ·  '+theirName+' '+scores[other()];
+  paintTimer();
+  $('tQ').textContent=q[0];
+  const box=$('tOpts');box.innerHTML='';
+  const done=tphase==='reveal',locked=done||ans[me]!==null||tLeft<=0;
+  q[1].forEach((o,i)=>{
+    const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=o;b.disabled=locked;
+    if(!done&&ans[me]===i)b.classList.add('mine');
+    if(done){if(i===q[2])b.classList.add('right');else if(ans[me]===i)b.classList.add('wrong')}
+    b.addEventListener('click',()=>answer(i));box.appendChild(b);
+  });
+  if(tphase==='ask')$('tInfo').textContent=ans[me]!==null?'Answer locked in. Waiting for '+theirName+'...':(tLeft<=0?"Time's up. Waiting...":'');
+}
+function answer(i){
+  if(tphase!=='ask'||ans[me]!==null||tLeft<=0)return;
+  ans[me]=i;send({t:'ans',n:ti,c:i});renderQ();
+  if(isHost&&ans[1]!==null&&ans[2]!==null)hostReveal();
+}
+function hostReveal(){
+  if(tphase!=='ask')return;
+  send({t:'reveal',n:ti,a:[ans[1],ans[2]]});
+  doReveal(ans[1],ans[2]);
+  tNext=setTimeout(()=>{
+    if(ti+1<TOTAL_Q){send({t:'q',n:ti+1});askLocal(ti+1)}
+    else{send({t:'end'});doEnd()}
+  },REVEAL_MS);
+}
+function doReveal(a1,a2){
+  clearInterval(tTick);
+  ans=[null,a1,a2];tphase='reveal';
+  const c=QS[tq[ti]][2];
+  if(a1===c)scores[1]++;if(a2===c)scores[2]++;
+  const mine=ans[me]===c,theirs=ans[other()]===c;
+  renderQ();
+  $('tInfo').textContent=(mine?'You got it! ':ans[me]===null?"You didn't answer. ":'Not quite. ')+(theirs?theirName+' got it too.':theirName+(ans[other()]===null?" didn't answer.":' missed it.'));
+  setStatus('Correct answer: '+QS[tq[ti]][1][c]);
+}
+function doEnd(){
+  clearInterval(tTick);clearTimeout(tNext);tphase='end';
+  $('tQuiz').classList.add('hidden');$('tEnd').classList.remove('hidden');show(['trivia','gameBtns']);$('againBtn').classList.remove('hidden');
+  const a=scores[me],b=scores[other()];
+  const res=a>b?'You win!':a<b?theirName+' wins':"It's a tie";
+  $('tEnd').innerHTML='<h2>'+esc(res)+'</h2><p>You '+a+' · '+esc(theirName)+' '+b+' (out of '+TOTAL_Q+')</p>';
+  setStatus('Game over');
+}
+
+/* ---------- Chat ---------- */
+function addMsg(k,t){const d=document.createElement('div');d.className='msg '+k;d.textContent=t;const l=$('log');l.appendChild(d);l.scrollTop=l.scrollHeight}
+$('chatForm').addEventListener('submit',e=>{e.preventDefault();const t=$('chatInput').value.trim();if(!t||!conn||!conn.open)return;send({t:'chat',text:t});addMsg('me',t);$('chatInput').value=''});
+$('createBtn').addEventListener('click',createRoom);
+$('joinBtn').addEventListener('click',joinRoom);
+$('joinCode').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+})();
+</script>
+</body>
+</html>
